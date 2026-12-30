@@ -1,647 +1,161 @@
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>For My Love Ranu,,❤️</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-0: #050711;
-      --bg-1: #0c1326;
-      --gold-1: #f5d89b;
-      --gold-2: #c99a4b;
-      --rose-glow: rgba(235, 92, 134, 0.24);
-      --blue-glow: rgba(84, 145, 255, 0.22);
+<!-- advanced unbox: paste just above </body> -->
+<style>
+    /* ===== advanced unbox ===== */
+    .box-scene{position:relative;transform-style:preserve-3d;outline-offset:8px}
+    .gift-3d{filter:none;transition:none}
+    .box-body,.face{transform-style:preserve-3d}
+    .face{transform-origin:50% 100%;backface-visibility:visible}
+    .face.bottom{transform:rotateX(-90deg);box-shadow:0 0 50px 20px rgba(0,0,0,.5),inset 0 0 60px rgba(255,210,130,.45)}
+    .lid-face.top{transform:rotateX(90deg) translateZ(23px)}
+    .bow{top:-46px}
+    .ribbon-v{overflow:hidden}
+    .ribbon-v::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(255,255,255,.75),transparent 65%);animation:shine 2.8s ease-in-out infinite}
+    @keyframes shine{0%{transform:translateY(-100%)}60%,100%{transform:translateY(100%)}}
+    .halo,.beam{position:absolute;pointer-events:none;border-radius:50%}
+    .halo{width:460px;height:460px;z-index:-1;transform:translateZ(-300px);
+      background:repeating-conic-gradient(rgba(245,216,155,.16) 0 7deg,transparent 7deg 24deg);
+      -webkit-mask:radial-gradient(circle,#000 15%,transparent 68%);mask:radial-gradient(circle,#000 15%,transparent 68%);
+      animation:spin 24s linear infinite}
+    @keyframes spin{to{rotate:360deg}}
+    .beam{width:150px;height:520px;bottom:80px;opacity:0;transform-origin:50% 100%;mix-blend-mode:screen;filter:blur(14px);
+      background:radial-gradient(ellipse at 50% 100%,#fff8e4,rgba(255,200,120,.6) 30%,transparent 70%)}
+    .fx{position:fixed;left:50%;top:50%;z-index:6;pointer-events:none}
+    .ring{width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid #f8dfaa;box-shadow:0 0 30px #f5a9c0}
+    .flash{inset:0;left:0;top:0;background:radial-gradient(circle,#fff8e8,rgba(255,190,200,.7) 35%,transparent 75%)}
+    @media (prefers-reduced-motion:reduce){.halo,.box-scene,.ribbon-v::after{animation:none}}
+</style>
+<script>
+(() => {
+    const scene = boxScene;
+    scene.tabIndex = 0;
+    scene.setAttribute("role", "button");
+    scene.setAttribute("aria-label", "Open the gift");
+    scene.insertAdjacentHTML("afterbegin", '<div class="halo"></div><div class="beam"></div>');
+
+    const $ = (s) => giftScreen.querySelector(s);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let anims = [], timers = [];
+
+    function anim(el, frames, duration, delay = 0, easing = "cubic-bezier(.22,1,.36,1)") {
+      const a = el.animate(frames, { duration, delay, easing, fill: "forwards" });
+      anims.push(a);
+      return a;
+    }
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+    function fx(cls, frames, duration, text) {
+      const el = document.createElement("div");
+      el.className = "fx " + cls;
+      if (text) el.textContent = text;
+      document.body.appendChild(el);
+      el.animate(frames, { duration, easing: "cubic-bezier(.15,.7,.3,1)", fill: "forwards" })
+        .onfinish = () => el.remove();
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background:
-        radial-gradient(circle at 50% 42%, var(--bg-1), var(--bg-0) 74%),
-        radial-gradient(circle at 22% 28%, var(--blue-glow), transparent 45%),
-        radial-gradient(circle at 78% 68%, var(--rose-glow), transparent 48%);
-      color: #fff5f7;
-      font-family: "Playfair Display", Georgia, serif;
-      user-select: none;
-    }
-
-    #fxCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    .stage {
-      position: relative;
-      z-index: 2;
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    /* ========== 3D GIFT BOX SCREEN ========== */
-    .gift-screen {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 34px;
-      transition: opacity 0.7s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .gift-screen.opening .box-lid {
-      transform: translate3d(0, -135px, 40px) rotateX(68deg) rotateZ(-10deg);
-      opacity: 0;
-    }
-
-    .gift-screen.opening .box-body {
-      transform: scale(1.08);
-      filter: brightness(1.45);
-    }
-
-    .gift-screen.done {
-      opacity: 0;
-      transform: scale(0.92);
-      pointer-events: none;
-      position: absolute;
-    }
-
-    .box-scene {
-      width: 250px;
-      height: 230px;
-      perspective: 1100px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: boxFloat 3.6s ease-in-out infinite;
-    }
-
-    @keyframes boxFloat {
-      0%, 100% { transform: translateY(0px) rotateY(-6deg); }
-      50% { transform: translateY(-12px) rotateY(6deg); }
-    }
-
-    .gift-3d {
-      position: relative;
-      width: 186px;
-      height: 152px;
-      transform-style: preserve-3d;
-      transform: rotateX(-16deg) rotateY(-24deg);
-      filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 36px rgba(245, 216, 155, 0.22));
-    }
-
-    .box-body {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-      transition: transform 0.6s ease, filter 0.6s ease;
-    }
-
-    .face {
-      position: absolute;
-      border: 1.5px solid rgba(245, 216, 155, 0.68);
-      background:
-        radial-gradient(circle at 30% 25%, rgba(255, 224, 156, 0.16), transparent 55%),
-        repeating-radial-gradient(rgba(255, 232, 180, 0.22) 0 1px, transparent 1px 14px),
-        linear-gradient(145deg, #1b2747, #0b1020 75%);
-      box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.65);
-    }
-
-    .face.front {
-      width: 186px;
-      height: 132px;
-      top: 20px;
-      transform: translateZ(93px);
-    }
-
-    .face.back {
-      width: 186px;
-      height: 132px;
-      top: 20px;
-      transform: rotateY(180deg) translateZ(93px);
-    }
-
-    .face.right {
-      width: 186px;
-      height: 132px;
-      top: 20px;
-      transform: rotateY(90deg) translateZ(93px);
-    }
-
-    .face.left {
-      width: 186px;
-      height: 132px;
-      top: 20px;
-      transform: rotateY(-90deg) translateZ(93px);
-    }
-
-    .face.bottom {
-      width: 186px;
-      height: 186px;
-      top: 59px;
-      transform: rotateX(-90deg) translateZ(66px);
-      background: #070b16;
-    }
-
-    .ribbon-v {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      width: 30px;
-      height: 100%;
-      transform: translateX(-50%);
-      background: linear-gradient(90deg, #a67832, #f8dfaa, #c79546);
-      box-shadow: 0 0 12px rgba(245, 216, 155, 0.35);
-    }
-
-    .box-lid {
-      position: absolute;
-      top: -6px;
-      left: -7px;
-      width: 200px;
-      height: 46px;
-      transform-style: preserve-3d;
-      transform-origin: center bottom;
-      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
-    }
-
-    .lid-face {
-      position: absolute;
-      border: 1.5px solid rgba(250, 224, 166, 0.78);
-      background: linear-gradient(145deg, #24335c, #0f162b 80%);
-    }
-
-    .lid-face.top {
-      width: 200px;
-      height: 200px;
-      top: -77px;
-      transform: rotateX(90deg);
-    }
-
-    .lid-face.front {
-      width: 200px;
-      height: 46px;
-      transform: translateZ(100px);
-    }
-
-    .lid-face.back {
-      width: 200px;
-      height: 46px;
-      transform: rotateY(180deg) translateZ(100px);
-    }
-
-    .lid-face.right {
-      width: 200px;
-      height: 46px;
-      transform: rotateY(90deg) translateZ(100px);
-    }
-
-    .lid-face.left {
-      width: 200px;
-      height: 46px;
-      transform: rotateY(-90deg) translateZ(100px);
-    }
-
-    .lid-ribbon-x {
-      position: absolute;
-      top: 50%;
-      left: 0;
-      width: 100%;
-      height: 32px;
-      transform: translateY(-50%);
-      background: linear-gradient(180deg, #b68438, #fae3b2, #c99749);
-    }
-
-    .lid-ribbon-z {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      width: 32px;
-      height: 100%;
-      transform: translateX(-50%);
-      background: linear-gradient(90deg, #b68438, #fae3b2, #c99749);
-    }
-
-    .bow {
-      position: absolute;
-      top: -102px;
-      left: 50%;
-      width: 112px;
-      height: 54px;
-      transform: translateX(-50%) rotateX(-16deg);
-      pointer-events: none;
-    }
-
-    .bow::before, .bow::after {
-      content: "";
-      position: absolute;
-      top: 6px;
-      width: 54px;
-      height: 38px;
-      border-radius: 50% 50% 18% 50%;
-      background: radial-gradient(circle at 35% 30%, #fff0c7, #d6a452 68%, #8f6424);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-    }
-
-    .bow::before { left: 4px; transform: rotate(-18deg); }
-    .bow::after {
-      right: 4px;
-      border-radius: 50% 50% 50% 18%;
-      transform: scaleX(-1) rotate(-18deg);
-    }
-
-    .bow-knot {
-      position: absolute;
-      left: 50%;
-      top: 14px;
-      width: 24px;
-      height: 24px;
-      transform: translateX(-50%);
-      border-radius: 7px;
-      background: linear-gradient(145deg, #fff0c7, #c99646);
-      box-shadow: 0 0 16px rgba(245, 216, 155, 0.65);
-    }
-
-    .unbox-btn {
-      padding: 13px 30px;
-      border-radius: 999px;
-      border: 1px solid rgba(245, 216, 155, 0.62);
-      background: linear-gradient(135deg, rgba(24, 34, 62, 0.92), rgba(10, 15, 30, 0.94));
-      color: #fff3d6;
-      font-family: "Playfair Display", serif;
-      font-size: 15px;
-      letter-spacing: 0.6px;
-      cursor: pointer;
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 28px rgba(245, 216, 155, 0.2);
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
-    }
-
-    .unbox-btn:hover {
-      transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68), 0 0 38px rgba(245, 216, 155, 0.36);
-    }
-
-    /* ========== VIDEO REVEAL SCREEN (NO CROP) ========== */
-    .reveal-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 4;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      padding: clamp(14px, 3vw, 34px);
-      opacity: 0;
-      transform: scale(0.92);
-      pointer-events: none;
-      transition: opacity 0.95s ease, transform 1s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .reveal-screen.active {
-      opacity: 1;
-      transform: scale(1);
-      pointer-events: auto;
-    }
-
-    .video-shell {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      max-width: min(92vw, 1080px);
-      max-height: 73vh;
-      border-radius: 20px;
-      overflow: hidden;
-      background: #04060d;
-      border: 1px solid rgba(245, 216, 155, 0.42);
-      box-shadow:
-        0 24px 80px rgba(0, 0, 0, 0.85),
-        0 0 70px rgba(235, 92, 134, 0.16),
-        0 0 95px rgba(84, 145, 255, 0.16);
-    }
-
-    video {
-      display: block;
-      max-width: 100%;
-      max-height: 73vh;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-    }
-
-    .cursive-wrap {
-      min-height: 64px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-    }
-
-    .cursive-text {
-      font-family: "Great Vibes", cursive;
-      font-size: clamp(34px, 5.6vw, 72px);
-      color: #fff2f6;
-      letter-spacing: 0.8px;
-      text-shadow:
-        0 0 20px rgba(255, 118, 156, 0.65),
-        0 0 42px rgba(245, 216, 155, 0.35),
-        0 6px 24px rgba(0, 0, 0, 0.9);
-    }
-
-    .caret {
-      display: inline-block;
-      width: 2px;
-      height: 0.76em;
-      margin-left: 4px;
-      vertical-align: middle;
-      background: #ffe3eb;
-      animation: blink 0.85s steps(1) infinite;
-    }
-
-    @keyframes blink { 50% { opacity: 0; } }
-
-    .controls {
-      display: flex;
-      gap: 10px;
-      opacity: 0;
-      transition: opacity 0.5s ease;
-    }
-    .controls.show { opacity: 1; }
-
-    .ctrl-btn {
-      padding: 8px 16px;
-      border-radius: 999px;
-      border: 1px solid rgba(245, 216, 155, 0.42);
-      background: rgba(11, 16, 32, 0.82);
-      color: #fff3dc;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-      font-size: 12.5px;
-      cursor: pointer;
-    }
-  </style>
-</head>
-<body>
-  <canvas id="fxCanvas"></canvas>
-
-  <main class="stage">
-    <section class="gift-screen" id="giftScreen">
-      <div class="box-scene" id="boxScene" title="Click to Unbox">
-        <div class="gift-3d">
-          <div class="box-lid">
-            <div class="lid-face top">
-              <div class="lid-ribbon-x"></div>
-              <div class="lid-ribbon-z"></div>
-            </div>
-            <div class="lid-face front"><div class="ribbon-v"></div></div>
-            <div class="lid-face back"><div class="ribbon-v"></div></div>
-            <div class="lid-face right"><div class="ribbon-v"></div></div>
-            <div class="lid-face left"><div class="ribbon-v"></div></div>
-            <div class="bow"><div class="bow-knot"></div></div>
-          </div>
-
-          <div class="box-body">
-            <div class="face front"><div class="ribbon-v"></div></div>
-            <div class="face back"><div class="ribbon-v"></div></div>
-            <div class="face right"><div class="ribbon-v"></div></div>
-            <div class="face left"><div class="ribbon-v"></div></div>
-            <div class="face bottom"></div>
-          </div>
-        </div>
-      </div>
-
-      <button class="unbox-btn" id="unboxBtn" type="button">Click to Unbox 🎁</button>
-    </section>
-
-    <section class="reveal-screen" id="revealScreen">
-      <div class="video-shell">
-        <video id="bouquetVideo" src="formflux_bouquet.mp4" playsinline controls></video>
-      </div>
-
-      <div class="cursive-wrap">
-        <div class="cursive-text">
-          <span id="typedMsg"></span><span class="caret" id="caret"></span>
-        </div>
-      </div>
-
-      <div class="controls" id="controls">
-        <button class="ctrl-btn" id="replayBtn" type="button">Replay Gift 🎁</button>
-        <button class="ctrl-btn" id="soundBtn" type="button">Unmute 🔊</button>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const canvas = document.getElementById("fxCanvas");
-    const ctx = canvas.getContext("2d");
-
-    const giftScreen = document.getElementById("giftScreen");
-    const boxScene = document.getElementById("boxScene");
-    const unboxBtn = document.getElementById("unboxBtn");
-    const revealScreen = document.getElementById("revealScreen");
-    const video = document.getElementById("bouquetVideo");
-    const typedMsg = document.getElementById("typedMsg");
-    const caret = document.getElementById("caret");
-    const controls = document.getElementById("controls");
-    const replayBtn = document.getElementById("replayBtn");
-    const soundBtn = document.getElementById("soundBtn");
-
-    const FINAL_TEXT = "For My Love Ranu,,❤️";
-    let W = 0, H = 0, dpr = 1;
-    let orbitingItems = [];
-    let bursts = [];
-    let typingTimer = null;
-    let opened = false;
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = Math.floor(W * dpr);
-      canvas.height = Math.floor(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function initOrbiting() {
-      const count = 48;
-      orbitingItems = Array.from({ length: count }, (_, i) => ({
-        angle: (i / count) * Math.PI * 2 + Math.random() * 0.4,
-        radiusX: 165 + Math.random() * Math.min(W, H) * 0.34,
-        radiusY: 95 + Math.random() * Math.min(W, H) * 0.24,
-        speed: (0.0022 + Math.random() * 0.0038) * (i % 2 === 0 ? 1 : -1),
-        size: 6 + Math.random() * 12,
-        tilt: Math.random() * Math.PI * 2,
-        isSpark: i % 3 === 0,
-        hue: i % 4 === 0 ? "rgba(248, 198, 214, 0.72)" : i % 4 === 1 ? "rgba(218, 92, 132, 0.65)" : "rgba(255, 224, 162, 0.78)"
-      }));
-    }
-
-    function spawnBurst() {
-      const cx = W * 0.5;
-      const cy = H * 0.48;
-      for (let i = 0; i < 70; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const sp = 2.2 + Math.random() * 7.5;
-        bursts.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp - 1.6,
-          size: 5 + Math.random() * 10,
-          rot: Math.random() * Math.PI * 2,
-          vr: (Math.random() - 0.5) * 0.14,
-          alpha: 1,
-          color: i % 2 === 0 ? "#f7b5c8" : "#f7db9e"
-        });
+    // hearts and petals that fly toward the viewer, then fall
+    function fountain() {
+      const icons = ["❤️", "💖", "🌹", "🌸", "✨", "💕"];
+      for (let i = 0; i < 60; i++) {
+        const x = (Math.random() - 0.5) * innerWidth * 0.95;
+        const y = -80 - Math.random() * innerHeight * 0.45;
+        const s = 0.6 + Math.random() * 1.8;
+        const r = (Math.random() - 0.5) * 720;
+        fx("", [
+          { transform: "translate(0,0) scale(.2)", opacity: 1 },
+          { transform: `translate(${x * 0.8}px,${y}px) scale(${s}) rotate(${r / 2}deg)`, opacity: 1, offset: 0.45 },
+          { transform: `translate(${x}px,${y + innerHeight * 0.55}px) scale(${s}) rotate(${r}deg)`, opacity: 0 }
+        ], 1700 + Math.random() * 1100, icons[i % icons.length]);
       }
     }
 
-    function drawPetal(x, y, s, rot, color) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rot);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(0, -s);
-      ctx.bezierCurveTo(s * 0.9, -s * 0.4, s * 0.85, s * 0.75, 0, s);
-      ctx.bezierCurveTo(-s * 0.85, s * 0.75, -s * 0.9, -s * 0.4, 0, -s);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawSpark(x, y, s, color) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function loopFx() {
-      ctx.clearRect(0, 0, W, H);
-      const cx = W * 0.5;
-      const cy = H * 0.48;
-
-      for (const item of orbitingItems) {
-        item.angle += item.speed;
-        item.tilt += 0.025;
-        const spread = opened ? 1.42 : 1;
-        const x = cx + Math.cos(item.angle) * item.radiusX * spread;
-        const y = cy + Math.sin(item.angle) * item.radiusY * spread;
-
-        if (item.isSpark) {
-          drawSpark(x, y, item.size, item.hue);
-        } else {
-          drawPetal(x, y, item.size, item.tilt, item.hue);
-        }
-      }
-
-      for (let i = bursts.length - 1; i >= 0; i--) {
-        const b = bursts[i];
-        b.x += b.vx;
-        b.y += b.vy;
-        b.vy += 0.09;
-        b.rot += b.vr;
-        b.alpha -= 0.015;
-        if (b.alpha <= 0) {
-          bursts.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = b.alpha;
-        drawPetal(b.x, b.y, b.size, b.rot, b.color);
-        ctx.restore();
-      }
-
-      requestAnimationFrame(loopFx);
-    }
-
-    function typeEnding() {
-      clearTimeout(typingTimer);
-      typedMsg.textContent = "";
-      caret.style.display = "inline-block";
-      const chars = Array.from(FINAL_TEXT);
-      let idx = 0;
-
-      function next() {
-        if (idx < chars.length) {
-          typedMsg.textContent += chars[idx++];
-          typingTimer = setTimeout(next, 105);
-        } else {
-          controls.classList.add("show");
-        }
-      }
-      typingTimer = setTimeout(next, 320);
+    function showVideo() {
+      giftScreen.classList.add("done");
+      revealScreen.classList.add("active");
+      video.currentTime = 0;
+      video.muted = false;
+      video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+        soundBtn.textContent = "Unmute 🔊";
+      });
+      soundBtn.textContent = video.muted ? "Unmute 🔊" : "Mute 🔇";
     }
 
     function openGift() {
       if (opened) return;
       opened = true;
-      giftScreen.classList.add("opening");
-      spawnBurst();
+      // unlock sound while we still have the user's tap
+      video.muted = false;
+      video.play().catch(() => {});
+      video.pause();
+      if (calm) return showVideo();
 
-      setTimeout(() => {
-        giftScreen.classList.add("done");
-        revealScreen.classList.add("active");
-        video.currentTime = 0;
-        video.muted = false;
-        video.play().catch(() => {
-          video.muted = true;
-          video.play().catch(() => {});
-        });
-        soundBtn.textContent = video.muted ? "Unmute 🔊" : "Mute 🔇";
-      }, 680);
+      // 1. charge up: squash and shake, getting stronger
+      const shake = [];
+      for (let i = 0; i <= 16; i++) {
+        const p = i / 16, d = i % 2 ? 1 : -1;
+        shake.push({ transform: `rotateX(-16deg) rotateY(${-24 + d * p * 16}deg) rotateZ(${d * p * 5}deg) scale3d(${1 + p * 0.08},${1 - p * 0.1},${1 + p * 0.08})` });
+      }
+      shake.push({ transform: "rotateX(-24deg) rotateY(-32deg) scale3d(1.08,1.12,1.08)" });
+      anim($(".gift-3d"), shake, 1150, 0, "linear");
+      anim($(".halo"), [{ scale: 1, opacity: 1 }, { scale: 1.6, opacity: 1 }], 1150);
+      anim($(".unbox-btn"), [{ opacity: 1 }, { opacity: 0, transform: "translateY(20px)" }], 300);
+
+      // 2. bow flies off, lid spins into the air
+      anim($(".bow"), [
+        { transform: "translateX(-50%) rotateX(-16deg)" },
+        { transform: "translate(-50%,-240px) rotate(540deg) scale(1.6)", opacity: 0 }
+      ], 900, 900);
+      anim($(".box-lid"), [
+        { transform: "none", opacity: 1 },
+        { transform: "translate3d(20px,-190px,40px) rotateX(35deg) rotateY(200deg)", opacity: 1, offset: 0.55 },
+        { transform: "translate3d(190px,-330px,80px) rotateX(120deg) rotateY(420deg) rotateZ(50deg)", opacity: 0 }
+      ], 1300, 1100);
+
+      // 3. the four walls unfold, light bursts out
+      [["front", 0], ["right", 90], ["back", 180], ["left", -90]].forEach(([n, y], i) => {
+        const base = `rotateY(${y}deg) translateZ(93px)`;
+        anim($(".face." + n), [
+          { transform: base + " rotateX(0deg)" },
+          { transform: base + " rotateX(-102deg)" }
+        ], 850, 1350 + i * 70, "cubic-bezier(.34,1.4,.64,1)");
+      });
+      anim($(".beam"), [
+        { opacity: 0, transform: "scale(.3,0)" },
+        { opacity: 1, transform: "scale(1,1)", offset: 0.35 },
+        { opacity: 0.85, transform: "scale(1.7,1.15)" }
+      ], 1500, 1150);
+
+      later(() => {
+        spawnBurst();
+        fountain();
+        for (let i = 0; i < 3; i++) later(() => fx("ring", [
+          { transform: "scale(.3)", opacity: 1 },
+          { transform: "scale(9)", opacity: 0 }
+        ], 1100), i * 180);
+      }, 1150);
+
+      // 4. camera dives into the box, flash, video
+      anim(giftScreen, [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(2.1) translateY(30px)", opacity: 0 }], 700, 2600, "ease-in");
+      later(() => fx("flash", [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], 1000), 2850);
+      later(showVideo, 3200);
     }
 
-    video.addEventListener("ended", typeEnding);
-
-    unboxBtn.addEventListener("click", openGift);
-    boxScene.addEventListener("click", openGift);
+    // capture phase: run the new animation instead of the old one
+    function intercept(e) {
+      if (!e.target.closest("#boxScene, #unboxBtn")) return;
+      if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation();
+      openGift();
+    }
+    document.addEventListener("click", intercept, true);
+    document.addEventListener("keydown", intercept, true);
 
     replayBtn.addEventListener("click", () => {
-      clearTimeout(typingTimer);
-      typedMsg.textContent = "";
-      controls.classList.remove("show");
-      revealScreen.classList.remove("active");
-      video.pause();
-      video.currentTime = 0;
-
-      opened = false;
-      giftScreen.classList.remove("done", "opening");
-      spawnBurst();
+      timers.forEach(clearTimeout);
+      anims.forEach((a) => a.cancel());
+      timers = []; anims = [];
     });
-
-    soundBtn.addEventListener("click", () => {
-      video.muted = !video.muted;
-      soundBtn.textContent = video.muted ? "Unmute 🔊" : "Mute 🔇";
-      if (!video.muted) video.play().catch(() => {});
-    });
-
-    window.addEventListener("resize", () => {
-      resize();
-      initOrbiting();
-    });
-
-    resize();
-    initOrbiting();
-    requestAnimationFrame(loopFx);
-  </script>
-</body>
-</html>
+})();
+</script>
