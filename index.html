@@ -37,12 +37,12 @@
 
     .top-caption {
       position: absolute;
-      top: 24px;
+      top: 22px;
       font-size: clamp(17px, 2.4vw, 26px);
       font-style: italic;
       letter-spacing: 0.8px;
-      color: rgba(245, 238, 228, 0.9);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+      color: rgba(245, 238, 228, 0.92);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
       z-index: 10;
       pointer-events: none;
     }
@@ -51,8 +51,6 @@
       display: block;
       width: 100%;
       height: 100%;
-      max-width: 100%;
-      max-height: 100%;
     }
 
     .lang-label {
@@ -82,7 +80,7 @@
       color: #e2d4c0;
       font-size: 14px;
       z-index: 100;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.35s ease;
     }
     .loader.fade-out {
       opacity: 0;
@@ -95,7 +93,7 @@
     <div class="top-caption">until it became you</div>
     <canvas id="canvas"></canvas>
     <div class="lang-label" id="langLabel">Sinhala</div>
-    <div class="loader" id="loader">Crafting text mosaic portrait...</div>
+    <div class="loader" id="loader">Crafting text mosaic portrait…</div>
   </div>
 
   <script>
@@ -120,94 +118,124 @@
     const loader = document.getElementById("loader");
 
     const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.src = "ranu.jpg";
+    img.src = "ranu.jpg?v=" + Date.now();
 
     let imgLoaded = false;
     let grid = [];
-    const COLS = 132;
-    const ROWS = 96;
+    const COLS = 120;
+    const ROWS = 88;
 
     let mouse = { x: 0, y: 0, active: false };
     let smoothMouse = { x: 0, y: 0 };
-    let scaleFactor = 1;
-    let offsetX = 0;
-    let offsetY = 0;
-    let viewW = 0, viewH = 0;
+    let offsetX = 0, offsetY = 0, viewW = 0, viewH = 0;
 
-    img.onload = () => {
-      imgLoaded = true;
-      initGrid();
+    function hideLoader() {
       loader.classList.add("fade-out");
-    };
+    }
 
-    function initGrid() {
-      // Create a processing canvas to extract high-fidelity colors from ranu.jpg
-      const proc = document.createElement("canvas");
-      proc.width = COLS;
-      proc.height = ROWS;
-      const pctx = proc.getContext("2d");
-
-      // Draw ranu.jpg cropped to cover the exact grid aspect ratio
-      const sAspect = img.width / img.height;
-      const gAspect = COLS / ROWS;
-      let sw, sh, sx, sy;
-      if (sAspect > gAspect) {
-        sh = img.height;
-        sw = img.height * gAspect;
-        sx = (img.width - sw) / 2;
-        sy = 0;
-      } else {
-        sw = img.width;
-        sh = img.width / gAspect;
-        sx = 0;
-        sy = (img.height - sh) / 2;
-      }
-
-      pctx.drawImage(img, sx, sy, sw, sh, 0, 0, COLS, ROWS);
-      const data = pctx.getImageData(0, 0, COLS, ROWS).data;
-
+    function buildFallbackGrid() {
       grid = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const idx = (r * COLS + c) * 4;
-          const R = data[idx];
-          const G = data[idx + 1];
-          const B = data[idx + 2];
-          const lum = (0.299 * R + 0.587 * G + 0.114 * B) / 255;
-
-          const langIdx = (r * 17 + c * 3) % LANGUAGES.length;
-          const [lang, phrase] = LANGUAGES[langIdx];
-
+          const [lang, phrase] = LANGUAGES[(r * 17 + c * 3) % LANGUAGES.length];
           grid.push({
-            c, r,
-            cx: c / COLS,
-            cy: r / ROWS,
-            r, g, b,
-            lum,
+            col: c,
+            row: r,
+            R: 210,
+            G: 165,
+            B: 120,
+            lum: 0.65,
             lang,
             phrase: phrase + " "
           });
         }
       }
+      imgLoaded = true;
       resize();
+      hideLoader();
     }
+
+    function initGrid() {
+      try {
+        const proc = document.createElement("canvas");
+        proc.width = COLS;
+        proc.height = ROWS;
+        const pctx = proc.getContext("2d");
+
+        const sAspect = img.width / img.height;
+        const gAspect = COLS / ROWS;
+        let sw, sh, sx, sy;
+        if (sAspect > gAspect) {
+          sh = img.height;
+          sw = img.height * gAspect;
+          sx = (img.width - sw) / 2;
+          sy = 0;
+        } else {
+          sw = img.width;
+          sh = img.width / gAspect;
+          sx = 0;
+          sy = (img.height - sh) / 2;
+        }
+
+        pctx.drawImage(img, sx, sy, sw, sh, 0, 0, COLS, ROWS);
+        const data = pctx.getImageData(0, 0, COLS, ROWS).data;
+
+        grid = [];
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const idx = (r * COLS + c) * 4;
+            const R = data[idx];
+            const G = data[idx + 1];
+            const B = data[idx + 2];
+            const lum = (0.299 * R + 0.587 * G + 0.114 * B) / 255;
+
+            const [lang, phrase] = LANGUAGES[(r * 17 + c * 3) % LANGUAGES.length];
+            grid.push({
+              col: c,
+              row: r,
+              R, G, B,
+              lum,
+              lang,
+              phrase: phrase + " "
+            });
+          }
+        }
+        imgLoaded = true;
+        resize();
+        hideLoader();
+      } catch (err) {
+        buildFallbackGrid();
+      }
+    }
+
+    img.onload = initGrid;
+    img.onerror = () => {
+      loader.textContent = "ranu.jpg load වුණේ නෑ — fallback preview…";
+      setTimeout(buildFallbackGrid, 600);
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      initGrid();
+    }
+
+    // Safety timeout so loader never hangs forever
+    setTimeout(() => {
+      if (!imgLoaded) buildFallbackGrid();
+    }, 6000);
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const cw = container.clientWidth;
       const ch = container.clientHeight;
 
-      canvas.width = cw * dpr;
-      canvas.height = ch * dpr;
-      ctx.scale(dpr, dpr);
+      canvas.width = Math.max(1, Math.floor(cw * dpr));
+      canvas.height = Math.max(1, Math.floor(ch * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Fit portrait comfortably within viewport
-      const fitAspect = imgLoaded ? img.width / img.height : COLS / ROWS;
-      const viewAspect = cw / ch;
+      const fitAspect = imgLoaded && img.naturalWidth ? img.naturalWidth / img.naturalHeight : COLS / ROWS;
+      const viewAspect = cw / Math.max(1, ch);
 
       if (viewAspect > fitAspect) {
-        viewH = ch * 0.90;
+        viewH = ch * 0.9;
         viewW = viewH * fitAspect;
       } else {
         viewW = cw * 0.94;
@@ -215,7 +243,7 @@
       }
 
       offsetX = (cw - viewW) / 2;
-      offsetY = (ch - viewH) / 2 + 10;
+      offsetY = (ch - viewH) / 2 + 12;
 
       if (!mouse.active) {
         smoothMouse.x = cw / 2;
@@ -229,16 +257,15 @@
       mouse.y = e.clientY - rect.top;
       mouse.active = true;
 
-      // Find which phrase is hovered
       const gx = (mouse.x - offsetX) / viewW;
       const gy = (mouse.y - offsetY) / viewH;
 
-      if (gx >= 0 && gx <= 1 && gy >= 0 && gy <= 1) {
-        const c = Math.floor(gx * COLS);
-        const r = Math.floor(gy * ROWS);
-        const idx = Math.min(grid.length - 1, Math.max(0, r * COLS + c));
-        if (grid[idx]) {
-          label.textContent = grid[idx].lang;
+      if (gx >= 0 && gx <= 1 && gy >= 0 && gy <= 1 && grid.length) {
+        const c = Math.min(COLS - 1, Math.max(0, Math.floor(gx * COLS)));
+        const r = Math.min(ROWS - 1, Math.max(0, Math.floor(gy * ROWS)));
+        const p = grid[r * COLS + c];
+        if (p) {
+          label.textContent = p.lang;
           label.style.left = `${e.clientX}px`;
           label.style.top = `${e.clientY}px`;
           label.style.opacity = "1";
@@ -261,87 +288,75 @@
       ctx.fillStyle = "#030202";
       ctx.fillRect(0, 0, cw, ch);
 
-      if (!imgLoaded || grid.length === 0) {
-        requestAnimationFrame(render);
-        return;
-      }
-
-      // Smooth easing for cursor illumination point
-      if (mouse.active) {
-        smoothMouse.x += (mouse.x - smoothMouse.x) * 0.12;
-        smoothMouse.y += (mouse.y - smoothMouse.y) * 0.12;
-      } else {
-        const cycle = now * 0.0006;
-        const targetX = offsetX + viewW * (0.5 + Math.cos(cycle) * 0.22);
-        const targetY = offsetY + viewH * (0.42 + Math.sin(cycle * 1.3) * 0.18);
-        smoothMouse.x += (targetX - smoothMouse.x) * 0.05;
-        smoothMouse.y += (targetY - smoothMouse.y) * 0.05;
-      }
-
-      const cellW = viewW / COLS;
-      const cellH = viewH / ROWS;
-
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      // Subtle atmospheric zoom-out effect over time
-      const t = now * 0.0008;
-      const cameraZoom = 1.01 + Math.sin(t * 0.2) * 0.015;
-
-      ctx.save();
-      ctx.translate(cw / 2, ch / 2);
-      ctx.scale(cameraZoom, cameraZoom);
-      ctx.translate(-cw / 2, -ch / 2);
-
-      const maxRadius = Math.max(viewW, viewH) * 0.28;
-
-      for (let i = 0; i < grid.length; i++) {
-        const p = grid[i];
-        const px = offsetX + p.c * cellW + cellW * 0.5;
-        const py = offsetY + p.r * cellH + cellH * 0.5;
-
-        // Calculate distance from smooth cursor
-        const dx = px - smoothMouse.x;
-        const dy = py - smoothMouse.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-
-        // Gentle, seamless smoothstep illumination (NO harsh circle)
-        let glowFactor = 0;
-        if (dist < maxRadius) {
-          const norm = dist / maxRadius;
-          // Smooth bell curve glow
-          glowFactor = Math.pow(1 - norm * norm, 2);
+      if (imgLoaded && grid.length) {
+        if (mouse.active) {
+          smoothMouse.x += (mouse.x - smoothMouse.x) * 0.14;
+          smoothMouse.y += (mouse.y - smoothMouse.y) * 0.14;
+        } else {
+          const cycle = now * 0.0006;
+          const targetX = offsetX + viewW * (0.5 + Math.cos(cycle) * 0.22);
+          const targetY = offsetY + viewH * (0.42 + Math.sin(cycle * 1.3) * 0.18);
+          smoothMouse.x += (targetX - smoothMouse.x) * 0.05;
+          smoothMouse.y += (targetY - smoothMouse.y) * 0.05;
         }
 
-        // Exact natural photo colors
-        let r = p.r;
-        let g = p.g;
-        let b = p.b;
+        const cellW = viewW / COLS;
+        const cellH = viewH / ROWS;
+        const maxRadius = Math.max(viewW, viewH) * 0.28;
 
-        // Apply natural warm golden/amber illumination boost where mouse is
-        if (glowFactor > 0) {
-          const boost = glowFactor * 105;
-          r = Math.min(255, r + boost * 1.15);
-          g = Math.min(255, g + boost * 0.85);
-          b = Math.min(255, b + boost * 0.45);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const t = now * 0.0008;
+        const cameraZoom = 1.01 + Math.sin(t * 0.2) * 0.015;
+
+        ctx.save();
+        ctx.translate(cw / 2, ch / 2);
+        ctx.scale(cameraZoom, cameraZoom);
+        ctx.translate(-cw / 2, -ch / 2);
+
+        for (let i = 0; i < grid.length; i++) {
+          const p = grid[i];
+          const px = offsetX + p.col * cellW + cellW * 0.5;
+          const py = offsetY + p.row * cellH + cellH * 0.5;
+
+          const dx = px - smoothMouse.x;
+          const dy = py - smoothMouse.y;
+          const dist = Math.hypot(dx, dy);
+
+          let glowFactor = 0;
+          if (dist < maxRadius) {
+            const norm = dist / maxRadius;
+            glowFactor = Math.pow(1 - norm * norm, 2);
+          }
+
+          let R = p.R;
+          let G = p.G;
+          let B = p.B;
+
+          if (glowFactor > 0) {
+            const boost = glowFactor * 95;
+            R = Math.min(255, R + boost * 1.15);
+            G = Math.min(255, G + boost * 0.85);
+            B = Math.min(255, B + boost * 0.45);
+          }
+
+          const opacity = Math.min(1, 0.26 + p.lum * 0.74 + glowFactor * 0.32);
+          const size = Math.max(5.5, Math.min(10, cellH * (0.66 + p.lum * 0.52 + glowFactor * 0.22)));
+
+          ctx.fillStyle = `rgba(${Math.round(R)}, ${Math.round(G)}, ${Math.round(B)}, ${opacity.toFixed(2)})`;
+          ctx.font = `600 ${size.toFixed(1)}px "Noto Sans Sinhala", "Noto Sans", sans-serif`;
+          ctx.fillText(p.phrase, px, py);
         }
 
-        // S-curve brightness mapping
-        const opacity = Math.min(1, 0.24 + p.lum * 0.76 + glowFactor * 0.35);
-        const size = Math.max(5.5, Math.min(10, cellH * (0.65 + p.lum * 0.55 + glowFactor * 0.25)));
-
-        ctx.fillStyle = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${opacity.toFixed(2)})`;
-        ctx.font = `600 ${size.toFixed(1)}px "Noto Sans Sinhala", "Noto Sans", sans-serif`;
-
-        ctx.fillText(p.phrase, px, py);
+        ctx.restore();
       }
-
-      ctx.restore();
 
       requestAnimationFrame(render);
     }
 
     window.addEventListener("resize", resize);
+    resize();
     requestAnimationFrame(render);
   </script>
 </body>
